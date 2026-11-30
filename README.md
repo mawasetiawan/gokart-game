@@ -30,3 +30,6 @@ Live HUD shows position, lap, speed, boost and map. All racers finish or 30 seco
 
 ## Developer Mode
 Owner Google account + local 3×3 pattern. Pattern is a UI lock, not a server authorization. Connect a fine-grained GitHub token limited to this repo (Contents read/write, expiry). Token is held in memory and cleared on close. Connect before editing; import GLB, optional thumbnail, adjust sliders and Publish. Atomic commit stores catalog and assets. Avoid deleting while racing. Updated Firebase rules are required for non-Junior IDs. No billing changes.
+
+## Remember GitHub token (v06)
+Opt-in checkbox defaults on for this owner-requested workflow. Once a token connects successfully, AES-GCM ciphertext is stored in localStorage per Google UID, with a unique random salt and PBKDF2-SHA256 (600,000 iterations) derived from the unlocked pattern. The token is decrypted and connected only after pattern unlock. Closing the editor clears plaintext session state; Forget Token removes the saved ciphertext and disconnects. A 3x3 pattern has low entropy and a static website cannot protect credentials from malicious same-origin scripts or a compromised browser. Use only a trusted private device, a fine-grained repository-limited expiring token, and revoke if compromised. No tokens in repo, Firebase, or URLs. Existing token cannot be recovered from v05; paste once in v06.

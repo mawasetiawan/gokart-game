@@ -110,7 +110,7 @@ export function createDeveloperPatternGate(world, uid, signal) {
         if (!record) localStorage.setItem(key, JSON.stringify(first));
         const open = unlock;
         dialog.close();
-        open?.();
+        open?.(sequence);
       }
     } catch {
       if (request === attempt) status.textContent = 'Kunci pola tidak bisa dibaca atau disimpan di browser ini.';
