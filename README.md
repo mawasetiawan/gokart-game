@@ -1,3 +1,26 @@
-# MAWA // KART
+# MAWA KART — build 26.11.30-01
 
-Browser 3D arcade kart racer. Source is modular. GitHub Pages entry: `index.html`.
+3D arcade racing game for PC and mobile. Three.js ES modules; Google login and Firebase Realtime Database.
+
+## Play
+GitHub Pages: https://mawasetiawan.github.io/gokart-game/ (enable Pages from main / root in Settings if not already enabled). Offline practice is available without an account.
+
+## First-time setup
+1. Upload the original supplied GLB as assets/karts/junior.glb. Alternatively import it in the garage for a local session.
+2. In the existing mawa-game Firebase console, Realtime Database > Rules, merge the **gokart_v1** object from firebase/gokart-rules-fragment.json inside the existing top-level rules object. Do not replace or remove any existing game rules. Publish only after testing. The game does not modify Firebase rules automatically. No billing changes are needed.
+3. Ensure Google sign-in is enabled and mawasetiawan.github.io is an authorized domain in Firebase Authentication (already used by the earlier game).
+4. Pages: Settings > Pages > Deploy from a branch > main > /(root) > Save.
+
+## Controls
+WASD: acceleration, steering and reverse. Hold Space to brake; tap twice to jump. Shift: boost. R: reset. Mobile touch buttons supported.
+
+## Architecture
+- src/catalog.mjs: vehicle/map catalog and tuning
+- src/physics.mjs: arcade handling and lap checkpoints
+- src/graphics.mjs: Three.js scene / GLB loader and preview
+- src/input.mjs: keyboard and multitouch
+- src/race.mjs: game loop, HUD, chase camera and remote interpolation
+- src/online.mjs: auth, presence, invites, host party and room replication
+- assets/ui: local licensed SVG artwork, see ASSETS.md
+
+Two procedural prototype circuits, three laps. Online client-authoritative movement, not anti-cheat hardened. Real multi-account testing is required after enabling the rules. The existing game's database paths remain unchanged.

@@ -1,0 +1,3 @@
+export const KARTS=[{id:'junior',name:'Junior',model:'assets/karts/junior.glb',scale:3.1,yaw:0,maxSpeed:28,accel:12,turn:1.8,boostSpeed:40}];
+export const MAPS=[{id:'meadow',name:'Meadow Circuit',sub:'FAST / GREEN HILLS',rx:38,rz:25,width:11,ground:0x62934c,road:0x4a515a,sky:0x9bd6f3},{id:'canyon',name:'Canyon Loop',sub:'TECHNICAL / DESERT',rx:32,rz:39,width:10,ground:0xc9a06d,road:0x5d5050,sky:0xf0c69d}];
+export const LAPS=3;

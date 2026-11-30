@@ -1,0 +1,21 @@
+import {firebaseConfig,namespace} from './config.mjs';
+const SDK='https://www.gstatic.com/firebasejs/12.5.0';
+export async function initOnline(){const [a,authApi,d]=await Promise.all([import(SDK+'/firebase-app.js'),import(SDK+'/firebase-auth.js'),import(SDK+'/firebase-database.js')]);const app=a.initializeApp(firebaseConfig,'mawa-kart');const auth=authApi.getAuth(app),db=d.getDatabase(app);const login=()=>{const p=new authApi.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});return authApi.signInWithPopup(auth,p)};return {auth,db,d,login,logout:()=>authApi.signOut(auth),watch:fn=>authApi.onAuthStateChanged(auth,fn)}}
+export function lobbyConnection(api,user,onChange,onError){const {db,d}=api,uid=user.uid,profile={name:user.displayName||'Pemain',photo:user.photoURL||''};const R=p=>d.ref(db,namespace+(p?'/'+p:''));const root=R('');const conn=d.push(R('presence/'+uid)).key;const pres=R('presence/'+uid+'/'+conn);
+ let active=true,roomId=null,room=null,roster={},online={},invites={},connected=false,offset=0,busy=false,roomStops=[],stops=[],presenceStop=null;const emit=()=>active&&onChange({roomId,room,roster,online,invites,connected,busy,profile,uid});
+ const listen=(p,fn)=>d.onValue(R(p),s=>fn(s.val()),onError);
+ const switchRoom=id=>{if(id===roomId)return;roomStops.forEach(f=>f());roomStops=[];roomId=id;room=null;roster={};if(id){roomStops.push(listen('rooms/'+id+'/state',v=>{room=v;emit();if(v?.phase==='closed'&&!busy)leave().catch(onError)}),listen('rooms/'+id+'/members',v=>{roster=v||{};emit()}))}emit()};
+ stops.push(d.onValue(d.ref(db,'.info/connected'),async s=>{connected=s.val()===true;emit();if(!connected||!active)return;try{await d.onDisconnect(pres).remove();if(active)await d.set(pres,profile)}catch(e){onError(e)}}),d.onValue(d.ref(db,'.info/serverTimeOffset'),s=>offset=Number(s.val())||0));
+ stops.push(listen('presence',v=>{online={};for(const [id,connections] of Object.entries(v||{})){const p=Object.values(connections||{})[0];if(p)online[id]=p}emit()}),listen('seats/'+uid,switchRoom),listen('invites/'+uid,v=>{invites=v||{};emit()}));
+ const now=()=>Date.now()+offset;
+ const action=async fn=>{if(busy)throw Error('Party sedang diproses');busy=true;emit();try{return await fn()}finally{busy=false;emit()}};
+ const update=x=>d.update(root,x);
+ function join(id){return {['seats/'+uid]:id,['rooms/'+id+'/members/'+uid]:profile}}
+ function newRoom(id){return {...join(id),['rooms/'+id+'/state']:{host:uid,phase:'waiting',map:'meadow',startAt:0}}}
+ function leaving(){if(!roomId)return {};const x={['seats/'+uid]:null,['rooms/'+roomId+'/members/'+uid]:null};if(room?.host===uid&&room.phase!=='closed')x['rooms/'+roomId+'/state/phase']='closed';return x}
+ function leave(){return action(async()=>{if(roomId)await update(leaving())})}
+ return {now,invite(target){return action(async()=>{if(!connected||target===uid)throw Error('Tidak terhubung');if(roomId&&(room?.host!==uid||room.phase!=='waiting'))throw Error('Hanya host lobby dapat mengundang');if(Object.keys(roster).length>=4)throw Error('Party penuh');const id=roomId||d.push(R('rooms')).key;await update({...(roomId?{}:newRoom(id)),['invites/'+target+'/'+id]:{from:uid,name:profile.name,at:d.serverTimestamp()}})})},accept(id){return action(async()=>{if(roomId)throw Error('Keluar dari party sebelumnya');if(!invites[id])throw Error('Undangan tidak tersedia');await update({...join(id),['invites/'+uid+'/'+id]:null})})},decline:id=>action(()=>d.remove(R('invites/'+uid+'/'+id))),leave,
+ begin(map){return action(async()=>{if(!connected)throw Error('Koneksi offline');if(roomId&&(room?.host!==uid||room.phase!=='waiting'))throw Error('Hanya host dapat memulai');const id=roomId||d.push(R('rooms')).key;if(!roomId)await update(newRoom(id));await update({['rooms/'+id+'/state/phase']:'playing',['rooms/'+id+'/state/map']:map,['rooms/'+id+'/state/startAt']:now()+6500})})},
+ race(id){const pos=R('rooms/'+id+'/positions/'+uid);return {async subscribe(fn){await d.onDisconnect(pos).remove();return listen('rooms/'+id+'/positions',fn)},publish:v=>d.set(pos,v),async close(){await d.remove(pos);await d.onDisconnect(pos).cancel()}}},
+ async dispose(){active=false;stops.forEach(f=>f());roomStops.forEach(f=>f());try{if(roomId)await update(leaving());await d.remove(pres);await d.onDisconnect(pres).cancel()}catch(e){onError(e)}}}
+}
