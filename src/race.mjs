@@ -1,13 +1,36 @@
-import * as T from 'three';import {setup,track,makeKart} from './graphics.mjs';import {spawn,step,reset,angle} from './physics.mjs';import {makeInput} from './input.mjs';import {KARTS,LAPS} from './catalog.mjs';
+import * as T from 'three';
+import {setup,track,makeKart} from './graphics.mjs';
+import {spawn,step,reset,angle} from './physics.mjs';
+import {makeInput} from './input.mjs';
+import {KARTS} from './catalog.mjs';
+import {makeRaceHud} from './race-hud.mjs?v=2';
+import {encodeFinish,decodeFinish,liveProgress,rankRows,raceStatus} from './standings.mjs?v=2';
 const ui=id=>document.getElementById(id);
-const time=v=>{v=Math.max(0,v);return String(Math.floor(v/60)).padStart(2,'0')+':'+(v%60).toFixed(1).padStart(4,'0')};
-export async function runRace({map,kart,uid,roster,startAt,now,network,onError}){const ctx=setup(ui('world'),map.sky);track(ctx.scene,map);let active=true,frame=0,finishedAt=null,unsubscribe=()=>{},sendAt=0;const input=makeInput(),peers=new Map(),pending=new Set();const ids=Object.keys(roster).sort();const state=spawn(map,Math.max(0,ids.indexOf(uid)));state.theta=Math.atan2(state.z/map.rz,state.x/map.rx);const local=(await makeKart(kart)).object;ctx.scene.add(local);ui('result').hidden=true;
+export async function runRace({map,kart,uid,roster,startAt,now,network,onError}){
+ const ctx=setup(ui('world'),map.sky);track(ctx.scene,map);let active=true,frame=0,finishedAt=null,unsubscribe=()=>{},sendAt=-Infinity,resultShown=false,finalPublish=false,finishAck=false,finishPending=false,deadlineSeenAt=null;
+ const input=makeInput(),peers=new Map(),pending=new Set(),snapshots=new Map(),finishes=new Map();const ids=[...new Set([...Object.keys(roster),uid])].sort();const hud=makeRaceHud(map,uid,ids);
+ const state=spawn(map,Math.max(0,ids.indexOf(uid)));state.theta=Math.atan2(state.z/map.rz,state.x/map.rx);const local=(await makeKart(kart)).object;ctx.scene.add(local);
  const draw=(o,s)=>{o.position.set(s.x,s.y,s.z);o.rotation.y=s.yaw};draw(local,state);ctx.camera.position.set(state.x,5,state.z-9);
- const updatePeers=snapshot=>{for(const [id,p] of peers){if(!snapshot[id]){ctx.scene.remove(p.object);peers.delete(id)}}for(const [id,p] of Object.entries(snapshot)){if(id===uid||!p||!['x','y','z','yaw','progress'].every(k=>Number.isFinite(p[k])))continue;if(Math.abs(p.x)>150||Math.abs(p.z)>150)continue;const old=peers.get(id);if(old){old.target=p;continue}if(pending.has(id))continue;pending.add(id);makeKart(KARTS.find(k=>k.id===p.kart)||KARTS[0],false).then(k=>{pending.delete(id);if(!active)return;const o=k.object;draw(o,p);ctx.scene.add(o);peers.set(id,{object:o,target:p})})}};
+ let current={};const updatePeers=snapshot=>{current=snapshot||{};for(const [id,p] of peers){if(!current[id]){ctx.scene.remove(p.object);peers.delete(id)}}for(const [id,p] of Object.entries(current)){if(!ids.includes(id)||!p||!['x','y','z','yaw','progress'].every(k=>Number.isFinite(p[k])))continue;if(Math.abs(p.x)>150||Math.abs(p.z)>150||p.progress<0||p.progress>12)continue;
+ const f=decodeFinish(p.progress);if(f!==null&&!finishes.has(id))finishes.set(id,f);snapshots.set(id,p);if(id===uid)continue;
+ const old=peers.get(id);if(old){old.target=p;continue}if(pending.has(id))continue;pending.add(id);makeKart(KARTS.find(k=>k.id===p.kart)||KARTS[0],false).then(k=>{pending.delete(id);if(!active||!current[id])return;const o=k.object,target=current[id];draw(o,target);ctx.scene.add(o);peers.set(id,{object:o,target})})}};
  if(network)try{unsubscribe=await network.subscribe(updatePeers)}catch(e){onError(e)}
- let prev=performance.now();function tick(t){if(!active)return;frame=requestAnimationFrame(tick);const dt=Math.min(.05,(t-prev)/1000);prev=t;const elapsed=(now()-startAt)/1000;ui('countdown').textContent=elapsed<0?String(Math.max(1,Math.ceil(-elapsed))):elapsed<.8?'GO!':'';const controls=input.sample();if(elapsed>=0&&!state.finished){if(controls.reset)reset(state,map);step(state,controls,dt,map,kart);for(const p of peers.values()){const dx=state.x-p.object.position.x,dz=state.z-p.object.position.z,d=Math.hypot(dx,dz);if(d>.001&&d<1.65&&Math.abs(state.y-p.object.position.y)<1){state.x+=dx/d*(1.65-d)*.35;state.z+=dz/d*(1.65-d)*.35;state.speed*=.96}}}draw(local,state);for(const p of peers.values()){const a=1-Math.exp(-dt*12);p.object.position.lerp(new T.Vector3(p.target.x,p.target.y,p.target.z),a);p.object.rotation.y+=angle(p.target.yaw-p.object.rotation.y)*a}
+ const snapshot=()=>({x:state.x,y:state.y,z:state.z,yaw:angle(state.yaw),progress:finishedAt===null?liveProgress(state,map):encodeFinish(finishedAt),kart:kart.id});
+ const publishFinish=()=>{if(!network){finishAck=true;return}if(finishPending||finishAck)return;finishPending=true;network.publish(snapshot()).then(()=>{finishAck=true}).catch(onError).finally(()=>{finishPending=false})};
+ const stopMotion=()=>{state.speed=state.vx=state.vz=state.vy=0;state.y=0};
+ let prev=performance.now();function tick(t){if(!active)return;frame=requestAnimationFrame(tick);const dt=Math.min(.05,(t-prev)/1000);prev=t;const elapsed=now()-startAt;
+ ui('countdown').textContent=resultShown?'':elapsed<0?String(Math.max(1,Math.ceil(-elapsed/1000))):elapsed<800?'GO!':'';
+ const controls=input.sample();let status=raceStatus(ids,finishes,elapsed);
+ if(elapsed>=0&&!state.finished&&!status.done&&!resultShown){if(controls.reset)reset(state,map);step(state,controls,dt,map,kart);for(const p of peers.values()){if(decodeFinish(p.target.progress)!==null)continue;const dx=state.x-p.object.position.x,dz=state.z-p.object.position.z,d=Math.hypot(dx,dz);if(d>.001&&d<1.65&&Math.abs(state.y-p.object.position.y)<1){state.x+=dx/d*(1.65-d)*.35;state.z+=dz/d*(1.65-d)*.35;state.speed*=.96}}}
+ if(state.finished&&finishedAt===null){finishedAt=Math.max(0,Math.round(elapsed));stopMotion();finishes.set(uid,finishedAt);publishFinish()}
+ status=raceStatus(ids,finishes,elapsed);if(status.done)stopMotion();
+ draw(local,state);for(const p of peers.values()){const a=1-Math.exp(-dt*12);p.object.position.lerp(new T.Vector3(p.target.x,p.target.y,p.target.z),a);p.object.rotation.y+=angle(p.target.yaw-p.object.rotation.y)*a}
  const f=new T.Vector3(Math.sin(state.yaw),0,Math.cos(state.yaw));const desired=new T.Vector3(state.x,state.y+4.8,state.z).addScaledVector(f,-8.5-Math.abs(state.speed)*.075);ctx.camera.position.lerp(desired,1-Math.exp(-dt*5));ctx.camera.lookAt(state.x+f.x*4,state.y+1,state.z+f.z*4);ctx.camera.fov=55+Math.max(0,state.speed-20)*.6;ctx.camera.updateProjectionMatrix();
- if(state.finished&&finishedAt===null){finishedAt=Math.max(0,elapsed);ui('resultTime').textContent='Waktu balapan: '+time(finishedAt);ui('result').hidden=false}
- ui('lap').textContent=Math.min(LAPS,state.lap+1)+' / '+LAPS;ui('clock').textContent=time(finishedAt??elapsed);ui('speed').textContent=Math.round(Math.abs(state.speed)*3.6);ui('boost').style.width=(state.energy*100)+'%';ui('position').textContent=(1+[...peers.values()].filter(p=>p.target.progress>state.progress).length)+' / '+Math.max(ids.length,peers.size+1);
- if(network&&t-sendAt>100){sendAt=t;network.publish({x:state.x,y:state.y,z:state.z,yaw:angle(state.yaw),progress:Math.min(12,state.finished?12:state.progress),kart:kart.id}).catch(onError)}ctx.renderer.render(ctx.scene,ctx.camera)}
- frame=requestAnimationFrame(tick);return {dispose(){active=false;cancelAnimationFrame(frame);unsubscribe();input.dispose();network?.close().catch(onError);ctx.dispose()}}}
+ snapshots.set(uid,snapshot());const rows=rankRows(ids,roster,snapshots,finishes,status.deadline);const markers=ids.map((id,i)=>{if(id===uid)return{id,x:state.x,z:state.z,yaw:state.yaw};const p=peers.get(id),s=snapshots.get(id);if(p)return{id,x:p.object.position.x,z:p.object.position.z,yaw:p.object.rotation.y};if(s)return{id,x:s.x,z:s.z,yaw:s.yaw};if(elapsed<0){const s=spawn(map,i);return{id,x:s.x,z:s.z,yaw:s.yaw}}return null}).filter(Boolean);
+ if(!resultShown){let notice='';if(finishedAt!==null&&!status.done)notice='FINISH! · Menunggu pemain lain · '+Math.ceil(status.remaining/1000)+'s';else if(status.first!==null&&!status.done)notice='RACE ENDING · '+Math.ceil(status.remaining/1000)+'s';hud.update({state,rank:rows.find(p=>p.id===uid)?.rank||1,markers,notice})}
+ if(network&&t-sendAt>=100&&!resultShown){sendAt=t;if(finishedAt!==null){if(!finishAck)publishFinish()}else if(!status.done)network.publish(snapshot()).catch(onError);else if(!finalPublish){finalPublish=true;network.publish(snapshot()).catch(onError)}}
+ // Small grace for in-flight finish packets near deadline. Normal all-finished waits for the local write ACK.
+ if(status.done&&!resultShown){if(deadlineSeenAt===null)deadlineSeenAt=t;const settled=status.all?(!network||finishedAt===null||finishAck):t-deadlineSeenAt>=1500;if(settled||t-deadlineSeenAt>=4000){resultShown=true;hud.results(rankRows(ids,roster,snapshots,finishes,status.deadline))}}
+ ctx.renderer.render(ctx.scene,ctx.camera)}
+ frame=requestAnimationFrame(tick);return {hasResults:()=>resultShown,dispose(){active=false;cancelAnimationFrame(frame);unsubscribe();input.dispose();network?.close().catch(onError);ctx.dispose()}}
+}

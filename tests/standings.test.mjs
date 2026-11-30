@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {encodeFinish,decodeFinish,rankRows,raceStatus,liveProgress,LIVE_MAX} from '../src/standings.mjs';
+const ids=['a','b','c'],r={a:{name:'A'},b:{name:'B'},c:{name:'C'}},snap=new Map([['c',{progress:8}]]);
+for(const t of [0,1,29500,600000])assert.equal(decodeFinish(encodeFinish(t)),t);
+assert.equal(decodeFinish(LIVE_MAX),null);
+assert.equal(liveProgress({x:38,z:-3,gate:0,lap:0},{rx:38,rz:25}),0);
+const f=new Map([['b',10000],['a',12000]]);
+assert.equal(raceStatus(ids,f,39999).done,false);assert.equal(raceStatus(ids,f,40000).done,true);
+assert.deepEqual(rankRows(ids,r,snap,f,40000).map(v=>[v.id,v.finishMs]),[['b',10000],['a',12000],['c',null]]);
+f.set('c',13000);assert.equal(raceStatus(ids,f,13000).all,true);
+console.log('standings smoke test passed');

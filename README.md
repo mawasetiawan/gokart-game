@@ -1,4 +1,4 @@
-# MAWA KART — build 26.11.30-01
+# MAWA KART — build 26.11.30-02
 
 3D arcade racing game for PC and mobile. Three.js ES modules; Google login and Firebase Realtime Database.
 
@@ -24,3 +24,6 @@ WASD: acceleration, steering and reverse. Hold Space to brake; tap twice to jump
 - assets/ui: local licensed SVG artwork, see ASSETS.md
 
 Two procedural prototype circuits, three laps. Online client-authoritative movement, not anti-cheat hardened. Real multi-account testing is required after enabling the rules. The existing game's database paths remain unchanged.
+
+## Race HUD update
+Live HUD shows position, lap, speed, boost and map. All racers finish or 30 seconds after first finish (10 minute hard limit); unfinished racers are DNF. Results order uses millisecond finish times encoded in the existing validated progress field, no Firebase rules change needed. Client-authoritative; disconnection or lost packets can affect completion visibility. Finished position records are retained in the race room for results.
