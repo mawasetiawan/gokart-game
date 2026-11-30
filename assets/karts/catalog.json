@@ -33,6 +33,17 @@
       "accel": 30,
       "turn": 2.8,
       "boostSpeed": 51
+    },
+    {
+      "id": "kart-e2570e36",
+      "name": "xmas",
+      "model": "assets/karts/kart-e2570e36-7ff4baf1-6a3.glb",
+      "scale": 3.1,
+      "yaw": 0,
+      "maxSpeed": 32,
+      "accel": 23.5,
+      "turn": 3.5,
+      "boostSpeed": 48
     }
   ]
 }
