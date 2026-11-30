@@ -6,3 +6,5 @@
 - Three.js: MIT. Firebase SDK: Apache 2.0.
 
 - `junior-proxy.mjs`: adaptation of the supplied Junior model; original geometry quantized, texture colors reduced to per-face palette, front axis normalized. CC BY-NC 4.0, same source and attribution above. This is not the original textured GLB.
+
+Original Junior GLB now loaded from `assets/karts/junior_but_the_joke_is_better.glb`.

@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "karts": [
+    {
+      "id": "junior",
+      "name": "Junior",
+      "model": "assets/karts/junior_but_the_joke_is_better.glb",
+      "scale": 3.1,
+      "yaw": 3.141592653589793,
+      "maxSpeed": 28,
+      "accel": 12,
+      "turn": 1.8,
+      "boostSpeed": 40
+    }
+  ]
+}

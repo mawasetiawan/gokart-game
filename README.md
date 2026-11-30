@@ -1,4 +1,4 @@
-# MAWA KART — build 26.11.30-02
+# MAWA KART — build 26.11.30-03
 
 3D arcade racing game for PC and mobile. Three.js ES modules; Google login and Firebase Realtime Database.
 
@@ -27,3 +27,6 @@ Two procedural prototype circuits, three laps. Online client-authoritative movem
 
 ## Race HUD update
 Live HUD shows position, lap, speed, boost and map. All racers finish or 30 seconds after first finish (10 minute hard limit); unfinished racers are DNF. Results order uses millisecond finish times encoded in the existing validated progress field, no Firebase rules change needed. Client-authoritative; disconnection or lost packets can affect completion visibility. Finished position records are retained in the race room for results.
+
+## Developer Mode
+Owner Google account + local 3×3 pattern. Pattern is a UI lock, not a server authorization. Connect a fine-grained GitHub token limited to this repo (Contents read/write, expiry). Token is held in memory and cleared on close. Connect before editing; import GLB, optional thumbnail, adjust sliders and Publish. Atomic commit stores catalog and assets. Avoid deleting while racing. Updated Firebase rules are required for non-Junior IDs. No billing changes.

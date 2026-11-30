@@ -1,8 +1,8 @@
 import * as T from 'three';
-import {setup,track,makeKart} from './graphics.mjs';
+import {setup,track,makeKart} from './graphics.mjs?v=3';
 import {spawn,step,reset,angle} from './physics.mjs';
 import {makeInput} from './input.mjs';
-import {KARTS} from './catalog.mjs';
+import {KARTS} from './catalog.mjs?v=3';
 import {makeRaceHud} from './race-hud.mjs?v=2';
 import {encodeFinish,decodeFinish,liveProgress,rankRows,raceStatus} from './standings.mjs?v=2';
 const ui=id=>document.getElementById(id);
