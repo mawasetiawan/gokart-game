@@ -1,4 +1,4 @@
-import {KARTS,MAPS,loadCatalog} from './catalog.mjs?v=3';import {preview} from './graphics.mjs?v=3';import {runRace} from './race.mjs?v=3';import {mountDeveloper} from './developer.mjs?v=3';import {initOnline,lobbyConnection} from './online.mjs?v=2';
+import {KARTS,MAPS,loadCatalog} from './catalog.mjs?v=3';import {preview} from './graphics.mjs?v=3';import {runRace} from './race.mjs?v=3';import {mountDeveloper} from './developer.mjs?v=4';import {initOnline,lobbyConnection} from './online.mjs?v=2';
 const $=id=>document.getElementById(id),views=['login','loading','menu','race'];let api,session,party,mode='login',kart=KARTS[0],map=MAPS[0],garage,race,racing=false,activeRoom=null,noticeTimer,starting=false,developer=null;
 function show(id){mode=id;for(const v of views)$(v).hidden=v!==id}
 function notice(s){$('notice').textContent=s;$('notice').style.display='block';clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').style.display='none',5500)}
