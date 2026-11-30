@@ -11,6 +11,28 @@
       "accel": 12,
       "turn": 1.8,
       "boostSpeed": 40
+    },
+    {
+      "id": "kart-acb59961",
+      "name": "flopa",
+      "model": "assets/karts/kart-acb59961-90f5752d-62b.glb",
+      "scale": 3.1,
+      "yaw": 0,
+      "maxSpeed": 44,
+      "accel": 22,
+      "turn": 1.8,
+      "boostSpeed": 67
+    },
+    {
+      "id": "kart-0178beac",
+      "name": "spooky",
+      "model": "assets/karts/kart-0178beac-834dfb2e-756.glb",
+      "scale": 3.1,
+      "yaw": 0,
+      "maxSpeed": 28,
+      "accel": 30,
+      "turn": 2.8,
+      "boostSpeed": 51
     }
   ]
 }
