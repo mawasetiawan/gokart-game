@@ -1,4 +1,5 @@
-import {MANIFEST,validateManifest,assetPath} from './catalog.mjs?v=3';
+import {MAP_PATH,validateMaps} from './map-core.mjs?v=7';
+import {MANIFEST,validateManifest,assetPath} from './catalog.mjs?v=7';
 const root='https://api.github.com/repos/mawasetiawan/gokart-game';
 const b64=bytes=>{let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s)};
 const decode=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
@@ -10,5 +11,7 @@ export function githubSession(token){let secret=normalizeToken(token);const api=
  async function publish({manifest,expectedCatalogSha,uploads,deletions}){const data=validateManifest(manifest),fresh=await read();if(fresh.catalogSha!==expectedCatalogSha)throw Error('Katalog berubah di GitHub. Hubungkan ulang untuk mencegah konflik.');const entries=[];const referenced=new Set(data.karts.flatMap(k=>[k.model,k.thumbnail].filter(Boolean)));for(const [path,file] of uploads){if(!referenced.has(path))continue;const bytes=path.endsWith('.glb')?await checkGLB(file):new Uint8Array(await file.arrayBuffer());const blob=await api('/git/blobs','POST',{content:b64(bytes),encoding:'base64'});entries.push({path,mode:'100644',type:'blob',sha:blob.sha})}
  const listing=await api('/git/trees/'+fresh.tree+'?recursive=1');for(const path of referenced)if(!uploads.has(path)&&!listing.tree.some(x=>x.path===path&&x.type==='blob'))throw Error('Asset tidak ditemukan: '+path);for(const path of deletions)if(!referenced.has(path)&&assetPath.test(path)&&listing.tree.some(x=>x.path===path))entries.push({path,mode:'100644',type:'blob',sha:null});
  const blob=await api('/git/blobs','POST',{content:b64(new TextEncoder().encode(JSON.stringify(data,null,2)+'\n')),encoding:'base64'});entries.push({path:MANIFEST,mode:'100644',type:'blob',sha:blob.sha});const tree=await api('/git/trees','POST',{base_tree:fresh.tree,tree:entries});const commit=await api('/git/commits','POST',{message:'Developer: publish kart asset catalog',tree:tree.sha,parents:[fresh.head]});await api('/git/refs/heads/main','PATCH',{sha:commit.sha,force:false});return {head:commit.sha,catalogSha:blob.sha,manifest:data}}
- return {connect,read,publish,close(){secret=''}}
+ async function readMaps(){const r=await api('/contents/'+MAP_PATH+'?ref=main');return {sha:r.sha,manifest:validateMaps(JSON.parse(decode(r.content)))}}
+ async function publishMaps(data,sha){const manifest=validateMaps(data);await api('/contents/'+MAP_PATH,'PUT',{message:'Developer: publish map catalog',content:b64(new TextEncoder().encode(JSON.stringify(manifest,null,2)+'\n')),sha,branch:'main'});return manifest}
+ return {connect,read,publish,readMaps,publishMaps,close(){secret=''}}
 }

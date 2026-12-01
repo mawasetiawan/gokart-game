@@ -7,3 +7,7 @@ export function setCatalog(data){const result=validateManifest(data);KARTS.splic
 export async function loadCatalog(){try{const r=await fetch(MANIFEST,{cache:'no-store'});if(!r.ok)throw Error('Catalog HTTP '+r.status);return setCatalog(await r.json())}catch(e){console.warn('Using last valid kart catalog',e);return {version:1,karts:[...KARTS]}}}
 export const MAPS=[{id:'meadow',name:'Meadow Circuit',sub:'FAST / GREEN HILLS',rx:38,rz:25,width:11,ground:0x62934c,road:0x4a515a,sky:0x9bd6f3},{id:'canyon',name:'Canyon Loop',sub:'TECHNICAL / DESERT',rx:32,rz:39,width:10,ground:0xc9a06d,road:0x5d5050,sky:0xf0c69d}];
 export const LAPS=3;
+import {MAP_PATH,validateMaps} from './map-core.mjs?v=7';
+const BUILTIN_MAPS=[...MAPS];
+export function setMaps(data){const v=validateMaps(data);MAPS.splice(0,MAPS.length,...BUILTIN_MAPS,...v.maps);return v}
+export async function loadMaps(){try{const r=await fetch(MAP_PATH,{cache:'no-store'});if(!r.ok)throw Error('Map catalog HTTP '+r.status);return setMaps(await r.json())}catch(e){console.warn('Using last valid maps',e);return {version:1,maps:MAPS.filter(m=>m.points)}}}

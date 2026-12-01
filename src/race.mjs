@@ -1,17 +1,17 @@
 import * as T from 'three';
-import {setup,track,makeKart} from './graphics.mjs?v=3';
-import {spawn,step,reset,angle} from './physics.mjs';
+import {setup,track,makeKart} from './graphics.mjs?v=7';
+import {spawn,step,reset,angle} from './physics.mjs?v=7';
 import {makeInput} from './input.mjs';
-import {KARTS} from './catalog.mjs?v=3';
-import {makeRaceHud} from './race-hud.mjs?v=2';
-import {encodeFinish,decodeFinish,liveProgress,rankRows,raceStatus} from './standings.mjs?v=2';
+import {KARTS} from './catalog.mjs?v=7';
+import {makeRaceHud} from './race-hud.mjs?v=7';
+import {encodeFinish,decodeFinish,liveProgress,rankRows,raceStatus} from './standings.mjs?v=7';
 const ui=id=>document.getElementById(id);
 export async function runRace({map,kart,uid,roster,startAt,now,network,onError}){
  const ctx=setup(ui('world'),map.sky);track(ctx.scene,map);let active=true,frame=0,finishedAt=null,unsubscribe=()=>{},sendAt=-Infinity,resultShown=false,finalPublish=false,finishAck=false,finishPending=false,deadlineSeenAt=null;
  const input=makeInput(),peers=new Map(),pending=new Set(),snapshots=new Map(),finishes=new Map();const ids=[...new Set([...Object.keys(roster),uid])].sort();const hud=makeRaceHud(map,uid,ids);
- const state=spawn(map,Math.max(0,ids.indexOf(uid)));state.theta=Math.atan2(state.z/map.rz,state.x/map.rx);const local=(await makeKart(kart)).object;ctx.scene.add(local);
+ const state=spawn(map,Math.max(0,ids.indexOf(uid)));if(!map.points)state.theta=Math.atan2(state.z/map.rz,state.x/map.rx);const local=(await makeKart(kart)).object;ctx.scene.add(local);
  const draw=(o,s)=>{o.position.set(s.x,s.y,s.z);o.rotation.y=s.yaw};draw(local,state);ctx.camera.position.set(state.x,5,state.z-9);
- let current={};const updatePeers=snapshot=>{current=snapshot||{};for(const [id,p] of peers){if(!current[id]){ctx.scene.remove(p.object);peers.delete(id)}}for(const [id,p] of Object.entries(current)){if(!ids.includes(id)||!p||!['x','y','z','yaw','progress'].every(k=>Number.isFinite(p[k])))continue;if(Math.abs(p.x)>150||Math.abs(p.z)>150||p.progress<0||p.progress>12)continue;
+ let current={};const updatePeers=snapshot=>{current=snapshot||{};for(const [id,p] of peers){if(!current[id]){ctx.scene.remove(p.object);peers.delete(id)}}for(const [id,p] of Object.entries(current)){if(!ids.includes(id)||!p||!['x','y','z','yaw','progress'].every(k=>Number.isFinite(p[k])))continue;if(Math.abs(p.x)>(map.points?1000:150)||Math.abs(p.z)>(map.points?1000:150)||p.progress<0||p.progress>12)continue;
  const f=decodeFinish(p.progress);if(f!==null&&!finishes.has(id))finishes.set(id,f);snapshots.set(id,p);if(id===uid)continue;
  const old=peers.get(id);if(old){old.target=p;continue}if(pending.has(id))continue;pending.add(id);makeKart(KARTS.find(k=>k.id===p.kart)||KARTS[0],false).then(k=>{pending.delete(id);if(!active||!current[id])return;const o=k.object,target=current[id];draw(o,target);ctx.scene.add(o);peers.set(id,{object:o,target})})}};
  if(network)try{unsubscribe=await network.subscribe(updatePeers)}catch(e){onError(e)}

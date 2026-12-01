@@ -59,7 +59,7 @@
             ".validate": "newData.val() == 'waiting' || newData.val() == 'playing' || newData.val() == 'closed'"
           },
           "map": {
-            ".validate": "newData.val() == 'meadow' || newData.val() == 'canyon'"
+            ".validate": "newData.isString() && (newData.val() == 'meadow' || newData.val() == 'canyon' || newData.val().matches(/^map-[a-z0-9-]{1,32}$/))"
           },
           "startAt": {
             ".validate": "newData.isNumber() && newData.val() >= 0"
@@ -90,10 +90,10 @@
             ".write": "auth != null && auth.token.firebase.sign_in_provider == 'google.com' && auth.uid == $uid && (!newData.exists() || (root.child('gokart_v1').child('seats').child(auth.uid).val() == $room && root.child('gokart_v1').child('rooms').child($room).child('state').child('phase').val() == 'playing'))",
             ".validate": "newData.hasChildren(['x','y','z','yaw','progress','kart'])",
             "x": {
-              ".validate": "newData.isNumber() && newData.val() >= -150 && newData.val() <= 150"
+              ".validate": "newData.isNumber() && newData.val() >= -1000 && newData.val() <= 1000"
             },
             "z": {
-              ".validate": "newData.isNumber() && newData.val() >= -150 && newData.val() <= 150"
+              ".validate": "newData.isNumber() && newData.val() >= -1000 && newData.val() <= 1000"
             },
             "y": {
               ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5"
