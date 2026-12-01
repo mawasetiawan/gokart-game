@@ -44,6 +44,17 @@
       "accel": 23.5,
       "turn": 3.5,
       "boostSpeed": 48
+    },
+    {
+      "id": "kart-25891a7a",
+      "name": "coupe",
+      "model": "assets/karts/kart-25891a7a-c77fa501-52e.glb",
+      "scale": 3.1,
+      "yaw": -3.141592653589793,
+      "maxSpeed": 31,
+      "accel": 17.5,
+      "turn": 2.3,
+      "boostSpeed": 59
     }
   ]
 }
