@@ -36,3 +36,5 @@
 #finishBack{width:100%;margin-top:6px}
 @media(pointer:coarse){.speed-dial{bottom:max(87px,calc(env(safe-area-inset-bottom) + 78px));right:12px;width:clamp(128px,16vw,165px)}.dial-readout strong{font-size:39px}.minimap{right:10px;width:clamp(105px,15vw,145px)}.race-rank strong{font-size:52px}.race-lap strong{font-size:36px}.race-rank small,.race-lap small{margin-bottom:6px}.finish-notice{top:25%}}
 @media(max-height:420px){.result-card{padding:10px 18px;gap:5px}.result-kicker{display:none}#race #result img{width:28px;height:28px}#resultSummary{margin:0}.result-row{min-height:32px;padding:3px 8px}.result-table{max-height:40dvh}#finishBack{padding:7px}.minimap{top:52px;width:110px}.speed-dial{width:130px}.finish-notice{top:22%;padding:6px 12px}}
+
+#resultWinner{font-weight:900;color:var(--lime);font-size:clamp(15px,3vw,23px);text-align:center;overflow-wrap:anywhere;max-width:100%}.result-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;margin-top:6px}.result-actions button{width:100%;margin:0!important;font-size:13px;padding:10px 8px}@media(max-height:420px){.result-actions button{padding:6px 8px}}
